@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { Link } from "wouter";
 
 interface CategoryCardProps {
   id: string;
@@ -9,10 +10,11 @@ interface CategoryCardProps {
 
 export function CategoryCard({ id, title, image, eventCount }: CategoryCardProps) {
   return (
-    <Card 
-      className="overflow-hidden hover-elevate transition-all cursor-pointer" 
-      data-testid={`card-category-${id}`}
-    >
+    <Link href={`/discover?category=${encodeURIComponent(title)}`}>
+      <Card 
+        className="overflow-hidden hover-elevate transition-all cursor-pointer" 
+        data-testid={`card-category-${id}`}
+      >
       <div className="relative aspect-square overflow-hidden">
         <img 
           src={image} 
@@ -30,5 +32,6 @@ export function CategoryCard({ id, title, image, eventCount }: CategoryCardProps
         </div>
       </div>
     </Card>
+    </Link>
   );
 }

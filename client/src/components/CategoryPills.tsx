@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { Music, Briefcase, Utensils, Palette, Trophy, Laptop } from "lucide-react";
+import { useLocation } from "wouter";
 
 const categories = [
   { id: "all", label: "All Events", icon: null },
@@ -14,6 +15,16 @@ const categories = [
 
 export function CategoryPills() {
   const [selected, setSelected] = useState("all");
+  const [_, navigate] = useLocation();
+
+  const handleCategoryClick = (categoryId: string, categoryLabel: string) => {
+    setSelected(categoryId);
+    if (categoryId === "all") {
+      navigate("/discover");
+    } else {
+      navigate(`/discover?category=${encodeURIComponent(categoryLabel)}`);
+    }
+  };
 
   return (
     <div className="w-full overflow-x-auto scrollbar-hide">
@@ -26,7 +37,7 @@ export function CategoryPills() {
               key={category.id}
               variant={isSelected ? "default" : "secondary"}
               className="cursor-pointer whitespace-nowrap px-4 py-2 hover-elevate"
-              onClick={() => setSelected(category.id)}
+              onClick={() => handleCategoryClick(category.id, category.label)}
               data-testid={`category-${category.id}`}
             >
               {Icon && <Icon className="h-4 w-4 mr-2" />}
