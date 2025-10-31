@@ -52,12 +52,16 @@ export default function EventDetail() {
       const bookingPromises = Object.entries(selectedTickets)
         .filter(([_, quantity]) => quantity > 0)
         .map(async ([ticketTypeId, quantity]) => {
+          const ticket = tickets.find(t => t.id === ticketTypeId);
+          const totalPrice = ticket ? (parseFloat(ticket.price) * quantity).toFixed(2) : "0.00";
+          
           const response = await apiRequest("POST", "/api/bookings", {
             eventId: id,
             ticketTypeId,
             quantity,
             attendeeName,
             attendeeEmail,
+            totalPrice,
           });
           return await response.json();
         });

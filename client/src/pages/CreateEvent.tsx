@@ -7,12 +7,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { insertEventSchema } from "@shared/schema";
+import { z } from "zod";
 
 interface TicketForm {
   name: string;
@@ -23,40 +28,65 @@ interface TicketForm {
 
 const categories = ["Music", "Business", "Food", "Arts", "Sports", "Tech"];
 
+const eventFormSchema = insertEventSchema.extend({
+  startDate: z.string().min(1, "Start date is required"),
+  startTime: z.string().min(1, "Start time is required"),
+  endDate: z.string().optional(),
+  endTime: z.string().optional(),
+}).refine((data) => {
+  if (data.startDate && data.startTime) {
+    const startDateTime = new Date(`${data.startDate}T${data.startTime}`);
+    return !isNaN(startDateTime.getTime());
+  }
+  return false;
+}, {
+  message: "Invalid start date/time",
+  path: ["startDate"],
+});
+
+type EventFormValues = z.infer<typeof eventFormSchema>;
+
 export default function CreateEvent() {
   const { toast } = useToast();
   const [_, navigate] = useLocation();
-
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
-  const [venue, setVenue] = useState("");
-  const [address, setAddress] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [startTime, setStartTime] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [endTime, setEndTime] = useState("");
-  const [organizerName, setOrganizerName] = useState("");
 
   const [tickets, setTickets] = useState<TicketForm[]>([
     { name: "", description: "", price: "", quantity: "" },
   ]);
 
+  const form = useForm<EventFormValues>({
+    resolver: zodResolver(eventFormSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      category: "",
+      venue: "",
+      address: "",
+      startDate: "",
+      startTime: "",
+      endDate: "",
+      endTime: "",
+      organizerId: "temp-organizer-id",
+      organizerName: "",
+      status: "published",
+    },
+  });
+
   const createEventMutation = useMutation({
-    mutationFn: async () => {
-      const startDateTime = new Date(`${startDate}T${startTime}`);
-      const endDateTime = endDate && endTime ? new Date(`${endDate}T${endTime}`) : null;
+    mutationFn: async (data: EventFormValues) => {
+      const startDateTime = new Date(`${data.startDate}T${data.startTime}`);
+      const endDateTime = data.endDate && data.endTime ? new Date(`${data.endDate}T${data.endTime}`) : null;
 
       const eventResponse = await apiRequest("POST", "/api/events", {
-        title,
-        description,
-        category,
-        venue,
-        address,
+        title: data.title,
+        description: data.description,
+        category: data.category,
+        venue: data.venue,
+        address: data.address,
         startDate: startDateTime.toISOString(),
         endDate: endDateTime?.toISOString() || null,
         organizerId: "temp-organizer-id",
-        organizerName,
+        organizerName: data.organizerName,
         status: "published",
       });
 
@@ -109,18 +139,7 @@ export default function CreateEvent() {
     setTickets(newTickets);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!title || !description || !category || !venue || !address || !startDate || !startTime || !organizerName) {
-      toast({
-        title: "Missing information",
-        description: "Please fill in all required fields.",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const onSubmit = (data: EventFormValues) => {
     const hasValidTicket = tickets.some(
       (ticket) => ticket.name && ticket.price && ticket.quantity
     );
@@ -134,7 +153,7 @@ export default function CreateEvent() {
       return;
     }
 
-    createEventMutation.mutate();
+    createEventMutation.mutate(data);
   };
 
   return (
@@ -150,63 +169,94 @@ export default function CreateEvent() {
             Fill in the details below to create your event
           </p>
 
-          <form onSubmit={handleSubmit} className="space-y-8">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
             <Card>
               <CardHeader>
                 <CardTitle>Event Details</CardTitle>
                 <CardDescription>Basic information about your event</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="title">Event Title *</Label>
-                  <Input
-                    id="title"
-                    placeholder="Summer Music Festival 2025"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    data-testid="input-title"
-                  />
-                </div>
+                <FormField
+                  control={form.control}
+                  name="title"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Event Title *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Summer Music Festival 2025"
+                          {...field}
+                          data-testid="input-title"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description *</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Describe your event in detail..."
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={5}
-                    data-testid="input-description"
-                  />
-                </div>
+                <FormField
+                  control={form.control}
+                  name="description"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Description *</FormLabel>
+                      <FormControl>
+                        <Textarea
+                          placeholder="Describe your event in detail..."
+                          rows={5}
+                          {...field}
+                          data-testid="input-description"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="category">Category *</Label>
-                    <Select value={category} onValueChange={setCategory}>
-                      <SelectTrigger data-testid="select-category">
-                        <SelectValue placeholder="Select a category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((cat) => (
-                          <SelectItem key={cat} value={cat}>
-                            {cat}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="category"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Category *</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger data-testid="select-category">
+                              <SelectValue placeholder="Select a category" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {categories.map((cat) => (
+                              <SelectItem key={cat} value={cat}>
+                                {cat}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="organizer">Organizer Name *</Label>
-                    <Input
-                      id="organizer"
-                      placeholder="Your Name or Organization"
-                      value={organizerName}
-                      onChange={(e) => setOrganizerName(e.target.value)}
-                      data-testid="input-organizer"
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="organizerName"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Organizer Name *</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Your Name or Organization"
+                            {...field}
+                            data-testid="input-organizer"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -217,27 +267,41 @@ export default function CreateEvent() {
                 <CardDescription>Where will your event take place?</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="venue">Venue Name *</Label>
-                  <Input
-                    id="venue"
-                    placeholder="Madison Square Garden"
-                    value={venue}
-                    onChange={(e) => setVenue(e.target.value)}
-                    data-testid="input-venue"
-                  />
-                </div>
+                <FormField
+                  control={form.control}
+                  name="venue"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Venue Name *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Madison Square Garden"
+                          {...field}
+                          data-testid="input-venue"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                <div className="space-y-2">
-                  <Label htmlFor="address">Address *</Label>
-                  <Input
-                    id="address"
-                    placeholder="123 Main St, New York, NY 10001"
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    data-testid="input-address"
-                  />
-                </div>
+                <FormField
+                  control={form.control}
+                  name="address"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Address *</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="123 Main St, New York, NY 10001"
+                          {...field}
+                          data-testid="input-address"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
               </CardContent>
             </Card>
 
@@ -248,51 +312,81 @@ export default function CreateEvent() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="start-date">Start Date *</Label>
-                    <Input
-                      id="start-date"
-                      type="date"
-                      value={startDate}
-                      onChange={(e) => setStartDate(e.target.value)}
-                      data-testid="input-start-date"
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="startDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Date *</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="date"
+                            {...field}
+                            data-testid="input-start-date"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="start-time">Start Time *</Label>
-                    <Input
-                      id="start-time"
-                      type="time"
-                      value={startTime}
-                      onChange={(e) => setStartTime(e.target.value)}
-                      data-testid="input-start-time"
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="startTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Start Time *</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="time"
+                            {...field}
+                            data-testid="input-start-time"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="end-date">End Date (Optional)</Label>
-                    <Input
-                      id="end-date"
-                      type="date"
-                      value={endDate}
-                      onChange={(e) => setEndDate(e.target.value)}
-                      data-testid="input-end-date"
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="endDate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Date (Optional)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="date"
+                            {...field}
+                            value={field.value || ""}
+                            data-testid="input-end-date"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
 
-                  <div className="space-y-2">
-                    <Label htmlFor="end-time">End Time (Optional)</Label>
-                    <Input
-                      id="end-time"
-                      type="time"
-                      value={endTime}
-                      onChange={(e) => setEndTime(e.target.value)}
-                      data-testid="input-end-time"
-                    />
-                  </div>
+                  <FormField
+                    control={form.control}
+                    name="endTime"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>End Time (Optional)</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="time"
+                            {...field}
+                            value={field.value || ""}
+                            data-testid="input-end-time"
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -409,6 +503,7 @@ export default function CreateEvent() {
               </Button>
             </div>
           </form>
+          </Form>
         </div>
       </div>
 
