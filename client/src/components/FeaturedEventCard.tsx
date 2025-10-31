@@ -2,6 +2,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Calendar, MapPin, Users } from "lucide-react";
+import { Link } from "wouter";
 
 interface FeaturedEventCardProps {
   id: string;
@@ -25,10 +26,11 @@ export function FeaturedEventCard({
   isLarge = false 
 }: FeaturedEventCardProps) {
   return (
-    <Card 
-      className={`overflow-hidden hover-elevate transition-all cursor-pointer ${isLarge ? 'row-span-2' : ''}`}
-      data-testid={`card-featured-${id}`}
-    >
+    <Link href={`/events/${id}`}>
+      <Card 
+        className={`overflow-hidden hover-elevate transition-all cursor-pointer ${isLarge ? 'row-span-2' : ''}`}
+        data-testid={`card-featured-${id}`}
+      >
       <div className={`relative overflow-hidden ${isLarge ? 'aspect-[2/1]' : 'aspect-video'}`}>
         <img 
           src={image} 
@@ -63,5 +65,6 @@ export function FeaturedEventCard({
         </div>
       </div>
     </Card>
+    </Link>
   );
 }

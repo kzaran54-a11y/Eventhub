@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Heart, MapPin, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { Link } from "wouter";
 
 interface EventCardProps {
   id: string;
@@ -18,7 +19,8 @@ export function EventCard({ id, title, image, date, venue, price, category }: Ev
   const [isFavorite, setIsFavorite] = useState(false);
 
   return (
-    <Card className="overflow-hidden hover-elevate transition-all cursor-pointer" data-testid={`card-event-${id}`}>
+    <Link href={`/events/${id}`}>
+      <Card className="overflow-hidden hover-elevate transition-all cursor-pointer" data-testid={`card-event-${id}`}>
       <div className="relative aspect-video overflow-hidden">
         <img 
           src={image} 
@@ -59,5 +61,6 @@ export function EventCard({ id, title, image, date, venue, price, category }: Ev
         </div>
       </div>
     </Card>
+    </Link>
   );
 }
