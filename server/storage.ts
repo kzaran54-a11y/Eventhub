@@ -120,6 +120,7 @@ export class MemStorage implements IStorage {
     const event: Event = { 
       ...insertEvent, 
       id,
+      status: insertEvent.status || "published",
       attendeeCount: 0
     };
     this.events.set(id, event);
@@ -152,7 +153,8 @@ export class MemStorage implements IStorage {
   async createTicketType(insertTicketType: InsertTicketType): Promise<TicketType> {
     const id = randomUUID();
     const ticketType: TicketType = { 
-      ...insertTicketType, 
+      ...insertTicketType,
+      description: insertTicketType.description ?? null,
       id,
       quantitySold: 0
     };
@@ -200,8 +202,10 @@ export class MemStorage implements IStorage {
     const id = randomUUID();
     const qrCode = `EVENT-${insertBooking.eventId}-${id}`;
     const booking: Booking = { 
-      ...insertBooking, 
+      ...insertBooking,
+      userId: insertBooking.userId ?? null,
       id,
+      status: insertBooking.status || "confirmed",
       qrCode,
       bookedAt: new Date(),
       checkedIn: false
