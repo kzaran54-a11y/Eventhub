@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/Home";
 import EventDetail from "@/pages/EventDetail";
 import Discover from "@/pages/Discover";
+import CreateEvent from "@/pages/CreateEvent";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -13,6 +14,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home}/>
       <Route path="/discover" component={Discover}/>
+      <Route path="/create" component={CreateEvent}/>
       <Route path="/events/:id" component={EventDetail}/>
       <Route component={NotFound} />
     </Switch>
